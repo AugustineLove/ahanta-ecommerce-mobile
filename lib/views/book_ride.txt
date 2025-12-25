@@ -1,0 +1,1275 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:new_ecommerce/constants/appColors.dart';
+import 'package:new_ecommerce/constants/appConstants.dart';
+import 'package:new_ecommerce/models/driver.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class RideDetailPage extends StatefulWidget {
+  final DriverData driverData;
+
+  const RideDetailPage({
+    Key? key,
+    required this.driverData,
+  }) : super(key: key);
+
+  @override
+  State<RideDetailPage> createState() => _RideDetailPageState();
+}
+
+class _RideDetailPageState extends State<RideDetailPage> {
+  int currentImageIndex = 0;
+  bool isFavorite = false;
+  
+  // Booking options
+  String rideType = 'Trip'; 
+  DateTime? pickupDate;
+  TimeOfDay? pickupTime;
+  String? pickupLocation;
+  String? dropoffLocation;
+  int passengers = 1;
+  int estimatedHours = 2;
+  double estimatedDistance = 10.0; 
+  bool needsHelper = false;
+  String jobDescription = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final myAppColors = AppColors();
+    logger.d('assets/${widget.driverData.vehicleType.toLowerCase()}_${widget.driverData.vehicleColor.toLowerCase()}.jpg');
+    
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          CustomScrollView(
+            slivers: [
+              SliverAppBar(
+                expandedHeight: 350,
+                pinned: true,
+                backgroundColor: myAppColors.primaryColor,
+                leading: Container(
+                  margin: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: IconButton(
+                    icon: Icon(
+                      Icons.arrow_back_rounded,
+                      color: myAppColors.primaryColor,
+                    ),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ),
+                actions: [
+                  Container(
+                    margin: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.2),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: IconButton(
+                      icon: Icon(
+                        isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                        color: isFavorite ? Colors.red : myAppColors.primaryColor,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          isFavorite = !isFavorite;
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                flexibleSpace: FlexibleSpaceBar(
+                  background: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      PageView.builder(
+                        itemCount: 1,
+                        onPageChanged: (index) {
+                          setState(() {
+                            currentImageIndex = index;
+                          });
+                        },
+                        itemBuilder: (context, index) {
+                          return Image.asset(
+                            'assets/${widget.driverData.vehicleType.toLowerCase()}_${widget.driverData.vehicleColor.toLowerCase()}.jpg',
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                color: Colors.grey[300],
+                                child: Icon(
+                                  Icons.directions_car_rounded,
+                                  size: 80,
+                                  color: Colors.grey[500],
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                      // Gradient Overlay
+                      Positioned(
+                        bottom: 0,
+                        left: 0,
+                        right: 0,
+                        child: Container(
+                          height: 100,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                Colors.black.withOpacity(0.7),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Image Indicators
+                      Positioned(
+                        bottom: 20,
+                        left: 0,
+                        right: 0,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(
+                            1,
+                            (index) => Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              width: currentImageIndex == index ? 24 : 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: currentImageIndex == index
+                                    ? Colors.white
+                                    : Colors.white.withOpacity(0.4),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                       Positioned(
+                        bottom: 0,
+                        left: 3,
+                        right: 0,
+                        child: Text(widget.driverData.label ?? '',
+                        style: GoogleFonts.figtree(
+                          fontSize: 26,
+                          color: Colors.white
+                        ),
+                        )
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              
+              // Content
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Driver Info Section
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Driver Name & Vehicle
+                          Row(
+                            children: [
+                              Container(
+                                width: 60,
+                                height: 60,
+                                decoration: BoxDecoration(
+                                  color: myAppColors.primaryColor.withOpacity(0.1),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: myAppColors.primaryColor,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    widget.driverData.fullName.substring(0, 1).toUpperCase(),
+                                    style: GoogleFonts.figtree(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w900,
+                                      color: myAppColors.primaryColor,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      widget.driverData.fullName,
+                                      style: GoogleFonts.figtree(
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.grey[900],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.local_taxi_rounded,
+                                          size: 16,
+                                          color: myAppColors.primaryColor,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          widget.driverData.vehicleType,
+                                          style: GoogleFonts.figtree(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.grey[600],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          '• ${widget.driverData.vehicleNumber}',
+                                          style: GoogleFonts.figtree(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.grey[500],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          // Rating and Contact
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.amber.withOpacity(0.15),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.star_rounded,
+                                      size: 18,
+                                      color: Colors.amber[700],
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      widget.driverData.rating.toStringAsFixed(1),
+                                      style: GoogleFonts.figtree(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.grey[800],
+                                      ),
+                                    ),
+                                    Text(
+                                      ' (${widget.driverData.reviewCount})',
+                                      style: GoogleFonts.figtree(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.grey[600],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () async {
+                                        final Uri phoneUri = Uri(
+                                          scheme: 'tel',
+                                          path: widget.driverData.phoneNumber,
+                                        );
+
+                                        if (await canLaunchUrl(phoneUri)) {
+                                          await launchUrl(phoneUri);
+                                        } else {
+                                          throw 'Could not launch phone dialer';
+                                        }
+                                      },
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: myAppColors.primaryColor.withOpacity(0.1),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            Icons.call_rounded,
+                                            size: 18,
+                                            color: myAppColors.primaryColor,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            widget.driverData.phoneNumber,
+                                            style: GoogleFonts.figtree(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                              color: myAppColors.primaryColor,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+                         
+                        ],
+                      ),
+                    ),
+                    
+                    // Ride Type Selection
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Booking Type',
+                            style: GoogleFonts.figtree(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.grey[900],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildRideTypeSelector('Trip', Icons.location_on_rounded, myAppColors),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _buildRideTypeSelector('Job', Icons.work_rounded, myAppColors),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    
+                    const SizedBox(height: 24),
+                    
+                    // Features Section
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Features',
+                            style: GoogleFonts.figtree(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.grey[900],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: widget.driverData.listOfServices.map((feature) {
+                              return _buildFeatureChip(feature, myAppColors);
+                            }).toList(),
+                          ),
+                        ],
+                      ),
+                    ),
+                    
+                    const SizedBox(height: 24),
+                    
+                    // Description Section
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'About Driver',
+                            style: GoogleFonts.figtree(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.grey[900],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            widget.driverData.description ?? 'We are here to help you move faster!',
+                            style: GoogleFonts.figtree(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.grey[700],
+                              height: 1.6,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    
+                    const SizedBox(height: 24),
+                    
+                    // Booking Details Section
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Booking Details',
+                            style: GoogleFonts.figtree(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.grey[900],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          // Date and Time
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildDateSelector(
+                                  'Pickup Date',
+                                  pickupDate,
+                                  Icons.calendar_today_rounded,
+                                  myAppColors,
+                                  () async {
+                                    final date = await showDatePicker(
+                                      context: context,
+                                      initialDate: DateTime.now(),
+                                      firstDate: DateTime.now(),
+                                      lastDate: DateTime.now().add(const Duration(days: 90)),
+                                    );
+                                    if (date != null) {
+                                      setState(() {
+                                        pickupDate = date;
+                                      });
+                                    }
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _buildTimeSelector(myAppColors),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          // Locations
+                          _buildLocationField('Pickup Location', pickupLocation, myAppColors),
+                          const SizedBox(height: 12),
+                          _buildLocationField('Dropoff Location', dropoffLocation, myAppColors),
+                          const SizedBox(height: 12),
+                          // Passengers
+                          _buildPassengerSelector(myAppColors),
+                          const SizedBox(height: 12),
+                          // Estimated duration/distance
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildEstimateField('Hours', estimatedHours, myAppColors, true),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _buildEstimateField('Distance (km)', estimatedDistance.toInt(), myAppColors, false),
+                              ),
+                            ],
+                          ),
+                          if (rideType == 'Job') ...[
+                            const SizedBox(height: 12),
+                            _buildHelperToggle(myAppColors),
+                            const SizedBox(height: 12),
+                            _buildJobDescriptionField(myAppColors),
+                          ],
+                        ],
+                      ),
+                    ),
+                    
+                    const SizedBox(height: 200),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          
+          // Bottom Booking Bar
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 20,
+                    offset: const Offset(0, -4),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                child: Row(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Estimated Total',
+                          style: GoogleFonts.figtree(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '₵${_calculateTotal().toStringAsFixed(0)}',
+                          style: GoogleFonts.figtree(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w900,
+                            color: myAppColors.primaryColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () {
+                            if (pickupDate == null || pickupTime == null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Please select pickup date and time'),
+                                  backgroundColor: myAppColors.primaryColor,
+                                ),
+                              );
+                              return;
+                            }
+                            // Proceed with booking
+                          },
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  myAppColors.primaryColor,
+                                  myAppColors.secondaryColor,
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: myAppColors.primaryColor.withOpacity(0.4),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: Center(
+                              child: Text(
+                                'Book Now',
+                                style: GoogleFonts.figtree(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRideTypeSelector(String type, IconData icon, AppColors colors) {
+    final isSelected = rideType == type;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            rideType = type;
+          });
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          decoration: BoxDecoration(
+            gradient: isSelected
+                ? LinearGradient(
+                    colors: [
+                      colors.primaryColor,
+                      colors.secondaryColor,
+                    ],
+                  )
+                : null,
+            color: isSelected ? null : Colors.grey[50],
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isSelected ? Colors.transparent : Colors.grey[300]!,
+              width: 1,
+            ),
+          ),
+          child: Column(
+            children: [
+              Icon(
+                icon,
+                size: 28,
+                color: isSelected ? Colors.white : colors.primaryColor,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                type,
+                style: GoogleFonts.figtree(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: isSelected ? Colors.white : Colors.grey[800],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeatureChip(String feature, AppColors colors) {
+    final featureIcons = {
+      'AC': Icons.ac_unit_rounded,
+      'GPS': Icons.gps_fixed_rounded,
+      'Music': Icons.music_note_rounded,
+      'Luggage': Icons.luggage_rounded,
+      'Pet Friendly': Icons.pets_rounded,
+      'Child Seat': Icons.child_care_rounded,
+      'WiFi': Icons.wifi_rounded,
+      'Clean': Icons.cleaning_services_rounded,
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.primaryColor.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: colors.primaryColor.withOpacity(0.2),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            featureIcons[feature] ?? Icons.check_circle_rounded,
+            size: 18,
+            color: colors.primaryColor,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            feature,
+            style: GoogleFonts.figtree(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: Colors.grey[800],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDateSelector(String label, DateTime? date, IconData icon, AppColors colors, VoidCallback onTap) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.grey[50],
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: Colors.grey[300]!,
+              width: 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: GoogleFonts.figtree(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey[600],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(
+                    icon,
+                    size: 16,
+                    color: colors.primaryColor,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    date != null
+                        ? '${date.day}/${date.month}/${date.year}'
+                        : 'Select date',
+                    style: GoogleFonts.figtree(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: date != null ? Colors.grey[900] : Colors.grey[500],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTimeSelector(AppColors colors) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () async {
+          final time = await showTimePicker(
+            context: context,
+            initialTime: TimeOfDay.now(),
+          );
+          if (time != null) {
+            setState(() {
+              pickupTime = time;
+            });
+          }
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.grey[50],
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: Colors.grey[300]!,
+              width: 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Pickup Time',
+                style: GoogleFonts.figtree(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey[600],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(
+                    Icons.access_time_rounded,
+                    size: 16,
+                    color: colors.primaryColor,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    pickupTime != null
+                        ? pickupTime!.format(context)
+                        : 'Select time',
+                    style: GoogleFonts.figtree(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: pickupTime != null ? Colors.grey[900] : Colors.grey[500],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLocationField(String label, String? location, AppColors colors) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Colors.grey[300]!,
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: GoogleFonts.figtree(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey[600],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(
+                Icons.place_rounded,
+                size: 16,
+                color: colors.primaryColor,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  style: GoogleFonts.figtree(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.grey[900],
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Enter location',
+                    hintStyle: GoogleFonts.figtree(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.grey[500],
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                    isDense: true,
+                  ),
+                  onChanged: (value) {
+                    setState(() {
+                      if (label.contains('Pickup')) {
+                        pickupLocation = value;
+                      } else {
+                        dropoffLocation = value;
+                      }
+                    });
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPassengerSelector(AppColors colors) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Colors.grey[300]!,
+          width: 1,
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Passengers',
+                style: GoogleFonts.figtree(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey[600],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(
+                    Icons.person_rounded,
+                    size: 16,
+                    color: colors.primaryColor,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '$passengers ${passengers == 1 ? 'Person' : 'People'}',
+                    style: GoogleFonts.figtree(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.grey[900],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () {
+                    if (passengers > 1) {
+                      setState(() {
+                        passengers--;
+                      });
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: colors.primaryColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      Icons.remove_rounded,
+                      size: 18,
+                      color: colors.primaryColor,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () {
+                    if (passengers < 8) {
+                      setState(() {
+                        passengers++;
+                      });
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: colors.primaryColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      Icons.add_rounded,
+                      size: 18,
+                      color: colors.primaryColor,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEstimateField(String label, int value, AppColors colors, bool isHours) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Colors.grey[300]!,
+          width: 1,
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: GoogleFonts.figtree(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey[600],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Icon(
+                      isHours ? Icons.schedule_rounded : Icons.route_rounded,
+                      size: 16,
+                      color: colors.primaryColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '$value',
+                      style: GoogleFonts.figtree(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.grey[900],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Row(
+            children: [
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () {
+                    if (isHours && estimatedHours > 1) {
+                      setState(() {
+                        estimatedHours--;
+                      });
+                    } else if (!isHours && estimatedDistance > 1) {
+                      setState(() {
+                        estimatedDistance--;
+                      });
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(6),
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: colors.primaryColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Icon(
+                      Icons.remove_rounded,
+                      size: 16,
+                      color: colors.primaryColor,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () {
+                    if (isHours) {
+                      setState(() {
+                        estimatedHours++;
+                      });
+                    } else {
+                      setState(() {
+                        estimatedDistance++;
+                      });
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(6),
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: colors.primaryColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Icon(
+                      Icons.add_rounded,
+                      size: 16,
+                      color: colors.primaryColor,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHelperToggle(AppColors colors) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Colors.grey[300]!,
+          width: 1,
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.people_rounded,
+                size: 20,
+                color: colors.primaryColor,
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Need Helper',
+                    style: GoogleFonts.figtree(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.grey[900],
+                    ),
+                  ),
+                  Text(
+                    'Extra person for loading/unloading',
+                    style: GoogleFonts.figtree(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          Switch(
+            value: needsHelper,
+            onChanged: (value) {
+              setState(() {
+                needsHelper = value;
+              });
+            },
+            activeColor: colors.primaryColor,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildJobDescriptionField(AppColors colors) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Colors.grey[300]!,
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.description_rounded,
+                size: 16,
+                color: colors.primaryColor,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Job Description',
+                style: GoogleFonts.figtree(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey[600],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            maxLines: 3,
+            style: GoogleFonts.figtree(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey[900],
+            ),
+            decoration: InputDecoration(
+              hintText: 'Describe the job details...',
+              hintStyle: GoogleFonts.figtree(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey[500],
+              ),
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.zero,
+            ),
+            onChanged: (value) {
+              setState(() {
+                jobDescription = value;
+              });
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  double _calculateTotal() {
+    return 0;
+  }
+}
